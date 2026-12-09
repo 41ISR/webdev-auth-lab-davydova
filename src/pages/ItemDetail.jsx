@@ -1,4 +1,4 @@
-import { Link, useParams } from 'react-router-dom'
+import { Link, useParams, useNavigate } from 'react-router-dom'
 import Input from '../components/Input'
 import Button from '../components/Button'
 import { useEffect, useState } from 'react'
@@ -9,6 +9,7 @@ import { useItemStore } from '../store/useItemStore'
 
 const ItemDetail = () => {
     const session = useUserStore(state => state.session)
+    const navigate = useNavigate()
     const getItems = useItemStore((state) => state.getItems)
 
     const { id } = useParams()
@@ -59,10 +60,20 @@ const ItemDetail = () => {
     }
         
     
+    const handleDelete = async () => {
+        try {
+            await api.deleteItems(id)
+            await getItems()
 
+            navigate("/")
+            } catch (err) {
+            setError(getErrorMessage(err))
+        }
+        }
 
 
     if (isLoading) return <div className="container">Загрузка...</div>
+     const UserItem=session?.user?.id === item.userId
 
     return (
         <div className="container">
@@ -109,6 +120,8 @@ const ItemDetail = () => {
 
                             {error && <div className="alert alert-error active">{error}</div>}
 
+                            {UserItem ? (<Button className="btn-delete" onClick={handleDelete}>Удалить товар</Button>):(
+
                             <form className="bid-form" onSubmit={handleBid} >
                                 <Input
                                     type="number"
@@ -122,6 +135,7 @@ const ItemDetail = () => {
                                     Сделать ставку
                                 </Button>
                             </form>
+                            )} 
                         </div>
                     </div>
                 </div>
@@ -131,63 +145,22 @@ const ItemDetail = () => {
                         <h2 className="bids-title">История ставок</h2>
                         <span className="bids-count">{bids.length}</span>
                     </div>
-
+    
                     <div className="bids-list">
-                        <div className="bid-item highest-bid-item">
-                            <div className="bid-user">
-                                <div className="bid-avatar">BB</div>
-                                <div className="bid-details">
-                                    <span className="bid-username">buyer_best</span>
-                                    <span className="bid-time">2 часа назад</span>
+                {bids.map((bid, index) => (
+                            <div key={bid.id || index} className={`bid-item ${index === 0 ? 'highest-bid-item' : ''}`}>            
+                                <div className="bid-user">
+                                    <div className="bid-avatar">{bid.username.slice(0, 2).toUpperCase()}</div>
+                                    <div className="bid-details">
+                                        <span className="bid-username">{bid.username}</span>
+                                        <span className="bid-time">{new Date(bid.createdAt).toLocaleString("ru-RU")}</span>
+                                    </div>
+                                   {index === 0 && 
+                                    <span className="highest-badge">🏆 Лидирует</span>}
                                 </div>
-                                <span className="highest-badge">🏆 Лидирует</span>
+                                <div className="bid-amount">{bid.amount}</div>
                             </div>
-                            <div className="bid-amount">70 000 ₽</div>
-                        </div>
-
-                        <div className="bid-item">
-                            <div className="bid-user">
-                                <div className="bid-avatar">JD</div>
-                                <div className="bid-details">
-                                    <span className="bid-username">john_doe</span>
-                                    <span className="bid-time">5 часов назад</span>
-                                </div>
-                            </div>
-                            <div className="bid-amount">68 000 ₽</div>
-                        </div>
-
-                        <div className="bid-item">
-                            <div className="bid-user">
-                                <div className="bid-avatar">AL</div>
-                                <div className="bid-details">
-                                    <span className="bid-username">alice_tech</span>
-                                    <span className="bid-time">1 день назад</span>
-                                </div>
-                            </div>
-                            <div className="bid-amount">67 000 ₽</div>
-                        </div>
-
-                        <div className="bid-item">
-                            <div className="bid-user">
-                                <div className="bid-avatar">MK</div>
-                                <div className="bid-details">
-                                    <span className="bid-username">mike_k</span>
-                                    <span className="bid-time">1 день назад</span>
-                                </div>
-                            </div>
-                            <div className="bid-amount">66 000 ₽</div>
-                        </div>
-
-                        <div className="bid-item">
-                            <div className="bid-user">
-                                <div className="bid-avatar">ST</div>
-                                <div className="bid-details">
-                                    <span className="bid-username">sarah_tech</span>
-                                    <span className="bid-time">2 дня назад</span>
-                                </div>
-                            </div>
-                            <div className="bid-amount">65 500 ₽</div>
-                        </div>
+                        ))}                  
                     </div>
                 </div>
             </div>
